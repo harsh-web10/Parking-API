@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Parking Near You</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            margin: auto;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-control {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f9f9f9;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 576px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .search-container {
+                padding: 24px 16px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+        }
+
+        .ui-autocomplete {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background: white;
+            z-index: 1000;
+        }
+
+        .ui-autocomplete .ui-menu-item {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 0;
+        }
+
+        .ui-autocomplete .ui-menu-item:hover,
+        .ui-autocomplete .ui-state-hover {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+            color: white;
+            text-decoration: none;
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-msg {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .success-msg {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .spinner-border {
+            color: #667eea;
+        }
+
+        .location-icon,
+        .calendar-icon,
+        .clock-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            pointer-events: none;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="search-container">
+        <h1>🅿️ Find Parking</h1>
+        <p class="subtitle">Search for paid parking near you</p>
+
+        <form id="parkingSearchForm">
+            <!-- Location Input -->
+            <div class="form-group">
+                <label class="form-label">Location</label>
+                <div class="input-wrapper">
+                    <input type="text" id="locationInput" class="form-control"
+                        placeholder="Enter city, address or area..." required>
+                    <span class="location-icon">📍</span>
+                </div>
+                <div class="error-msg" id="locationError"></div>
+            </div>
+
+            <!-- Check-in Date & Time -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Check-in Date</label>
+                    <div class="input-wrapper">
+                        <input type="date" id="checkInDate" class="form-control" required>
+                        <span class="calendar-icon">📅</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Check-in Time</label>
+                    <div class="input-wrapper">
+                        <input type="time" id="checkInTime" class="form-control" value="14:00" required>
+                        <span class="clock-icon">🕐</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Check-out Date & Time -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Check-out Date</label>
+                    <div class="input-wrapper">
+                        <input type="date" id="checkOutDate" class="form-control" required>
+                        <span class="calendar-icon">📅</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Check-out Time</label>
+                    <div class="input-wrapper">
+                        <input type="time" id="checkOutTime" class="form-control" value="15:00" required>
+                        <span class="clock-icon">🕐</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Button -->
+            <button type="submit" class="search-btn" id="searchBtn">Search Parking</button>
+            <div class="success-msg" id="successMsg">Finding...</div>
+            <div class="loading-spinner" id="loadingSpinner">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <small>Finding parking locations...</small>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="./js/main.js"></script>
+</body>
+
+</html>
